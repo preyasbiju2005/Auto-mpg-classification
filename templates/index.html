@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Auto MPG Predictor</title>
+    <style>
+        /* Global Styles */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f7f6; 
+            color: #333; 
+            margin: 0; 
+            padding: 40px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 { 
+            color: #007bff; 
+            margin-bottom: 30px; 
+            font-size: 2.5em;
+            text-align: center;
+        }
+
+        /* Main Layout Containers */
+        .main-content {
+            display: flex;
+            gap: 30px;
+            width: 90%;
+            max-width: 1200px;
+            margin-bottom: 40px;
+        }
+        .form-area, .result-area {
+            flex: 1;
+            min-width: 350px;
+        }
+
+        /* Card and Box Styling */
+        .card { 
+            background-color: white; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); 
+            padding: 30px; 
+            margin-bottom: 20px;
+        }
+        .result-box {
+            padding: 20px;
+            border-left: 5px solid #007bff;
+        }
+        
+        /* Input & Form Controls */
+        label { display: block; margin-top: 15px; font-weight: 600; color: #555;}
+        input[type="number"] { 
+            width: 100%; 
+            padding: 10px; 
+            margin: 5px 0 15px 0; 
+            border: 1px solid #ddd; 
+            border-radius: 6px; 
+            box-sizing: border-box; 
+        }
+        button { 
+            width: 100%;
+            padding: 12px 20px; 
+            margin-top: 20px; 
+            background-color: #007bff; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 1.1em;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: #0056b3; }
+
+        /* Results Display */
+        .result { padding: 15px; border-radius: 8px; margin-bottom: 15px; font-size: 1.1em; }
+        .dt_pred { background-color: #e6ffed; color: #28a745; border: 1px solid #c3e6cb;}
+        .nb_pred { background-color: #e6f7ff; color: #007bff; border: 1px solid #b8daff;}
+        .highlight { font-weight: bold; color: #333; }
+
+        /* Similar Vehicle Table Styles */
+        .similar-table-container {
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        .similar-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0; 
+        }
+        .similar-table th, .similar-table td {
+            border: 1px solid #eee;
+            padding: 8px;
+            text-align: left;
+            font-size: 0.9em;
+        }
+        .similar-table th {
+            position: sticky;
+            top: 0;
+            z-index: 10; 
+            background-color: #f0f8ff;
+            font-weight: 600;
+            color: #007bff;
+        }
+        .similar-table tr:nth-child(even) { background-color: #f9f9f9; }
+        .similar-table tr:hover { background-color: #e6f7ff; }
+
+        /* Visualization Styles */
+        .visualization-container {
+            display: flex;
+            flex-wrap: wrap; 
+            gap: 20px;
+            width: 90%; 
+            max-width: 1200px;
+        }
+        .image-box { 
+            border: 1px solid #eee; 
+            padding: 15px; 
+            border-radius: 8px; 
+            background-color: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            width: 100%; 
+            box-sizing: border-box;
+            text-align: center;
+        }
+        
+        .side-by-side-plots {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            width: 100%;
+        }
+
+        /* Make three plots take equal space */
+        .image-box.side-plot {
+            width: calc(33.333% - 14px);
+            height: auto;
+        }
+        
+        /* Make comparison graph take half width */
+        .image-box.comparison-plot {
+            width: calc(50% - 10px); 
+            height: auto;
+        }
+        
+        .image-box img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 0 auto; }
+
+        @media (max-width: 1200px) {
+            .image-box.comparison-plot {
+                width: 100%; 
+            }
+        }
+        @media (max-width: 900px) {
+            .side-by-side-plots {
+                flex-direction: column; 
+            }
+            .image-box.side-plot {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🚗 Auto MPG Prediction Dashboard</h1>
+
+    <div class="main-content">
+        <div class="form-area">
+            <div class="card form-box">
+                <form method="POST">
+                    <label>Cylinders</label>
+                    <input type="number" step="1" name="cylinders" required value="{{ input_data.cylinders }}">
+                    <label>Displacement</label>
+                    <input type="number" name="displacement" required value="{{ input_data.displacement }}">
+                    <label>Horsepower</label>
+                    <input type="number" name="horsepower" required value="{{ input_data.horsepower }}">
+                    <label>Weight</label>
+                    <input type="number" name="weight" required value="{{ input_data.weight }}">
+                    <label>Acceleration</label>
+                    <input type="number" name="acceleration" required value="{{ input_data.acceleration }}">
+                    <label>Model Year</label>
+                    <input type="number" name="model_year" required value="{{ input_data.model_year }}">
+                    <label>Origin (1=USA, 2=Europe, 3=Japan)</label>
+                    <input type="number" name="origin" required value="{{ input_data.origin }}">
+                    <button type="submit">Predict MPG Class and Find Similar Cars</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="result-area">
+            <div class="card result-box">
+                <h2>Prediction Results & Analysis</h2>
+                {% if prediction_dt %}
+                    {% if error_msg %}
+                        <div class="error">Error: {{ error_msg }}</div>
+                    {% endif %}
+
+                    <div class="result dt_pred">
+                        <span class="highlight">Decision Tree Prediction:</span> 
+                        {{ prediction_dt }} (Confidence: {{ "{:.2f}".format(confidence_dt) }}%)
+                    </div>
+                    
+                    <div class="result nb_pred">
+                        <span class="highlight">Naive Bayes Prediction:</span> 
+                        {{ prediction_nb }}
+                        </div>
+                    
+                    {% if similar_vehicles %}
+                    <div style="margin-top: 25px;">
+                        <span class="highlight" style="display: block; font-size: 1.2em; border-bottom: 1px solid #ddd; padding-bottom: 5px;">
+                            Similar Vehicles in Dataset (Showing all {{ similar_vehicles|length }} results)
+                        </span>
+                        
+                        <div class="similar-table-container">
+                            <table class="similar-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Car Name</th>
+                                        <th>MPG</th>
+                                        <th>HP</th>
+                                        <th>Weight (lbs)</th>
+                                        <th>Year</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for car in similar_vehicles %}
+                                    <tr>
+                                        <td>{{ loop.index }}</td>
+                                        <td>{{ car.car_name | replace('"', '') }}</td>
+                                        <td>{{ "{:.1f}".format(car.mpg) }}</td>
+                                        <td>{{ "{:.0f}".format(car.horsepower) }}</td>
+                                        <td>{{ "{:.0f}".format(car.weight) }}</td>
+                                        <td>{{ "{:.0f}".format(car.model_year) }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                {% else %}
+                    <p style="text-align: center; color: #666;">Enter car specifications and click 'Predict' to see the results and similar vehicles.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="visualization-container">
+        <h2>Model Visualizations and Comparison</h2>
+        
+        <div class="image-box">
+            <img src="{{ tree_image }}" alt="Decision Tree Visualization">
+            <p style="font-weight: 500; margin-top: 10px;">Decision Tree Rules (Path of Classification)</p>
+        </div>
+        
+        <div class="side-by-side-plots">
+            <div class="image-box comparison-plot">
+                <img src="{{ comparison_image }}" alt="User Input vs Ideal Condition Comparison">
+                <p style="font-weight: 500; margin-top: 10px;">Feature Comparison: User Input (Red) vs. Ideal Condition (Green) - *Scaled Data*</p>
+            </div>
+            
+            {% if similar_vehicles %}
+            <div class="image-box comparison-plot">
+                <img src="{{ similarity_image }}" alt="User Input vs Closest Similar Car Comparison">
+                <p style="font-weight: 500; margin-top: 10px;">Feature Comparison: Input vs. Closest Match - *Raw Data*</p>
+            </div>
+            {% endif %}
+
+            <div class="image-box side-plot">
+                <img src="{{ scatter_image }}" alt="Scatter Plot of Horsepower vs MPG">
+                <p style="font-weight: 500; margin-top: 10px;">Horsepower vs MPG Scatter Plot (Data Distribution)</p>
+            </div>
+            
+            <div class="image-box side-plot">
+                <img src="{{ contrib_image }}" alt="Feature Contribution Pie Chart">
+                <p style="font-weight: 500; margin-top: 10px;">Decision Tree Feature Contribution (Importance)</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
